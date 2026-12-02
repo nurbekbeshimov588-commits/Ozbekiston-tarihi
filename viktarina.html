@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O'zbekiston tarixi — Viktorina</title>
+<style>
+  :root{
+    --yellow:#ffd93d; --orange:#ff8a3d; --pink:#ff4d9d; --purple:#7c3aed; --cyan:#22d3ee;
+    --green:#16a34a; --green-l:#dcfce7; --red:#dc2626; --red-l:#fee2e2;
+    --ink:#1f1747; --card:#ffffff; --muted:#6b6490;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    color:var(--ink);min-height:100vh;
+    background:linear-gradient(160deg,#ffd93d 0%,#ff8a3d 35%,#ff4d9d 70%,#7c3aed 100%);
+    background-attachment:fixed;
+    display:flex;justify-content:center;padding:16px;
+  }
+  .app{width:100%;max-width:560px}
+  header{text-align:center;color:#fff;margin:8px 0 16px;text-shadow:0 2px 10px rgba(0,0,0,.25)}
+  header h1{font-size:clamp(28px,8vw,40px);font-weight:900;letter-spacing:.3px}
+  header p{font-size:15px;opacity:.95;margin-top:2px}
+  .card{background:var(--card);border-radius:24px;padding:20px;box-shadow:0 14px 40px rgba(31,23,71,.3)}
+  .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;color:var(--muted);margin-bottom:10px}
+  .score{background:#f3efff;color:var(--purple);padding:4px 12px;border-radius:999px}
+  .bar{height:10px;background:#eee9ff;border-radius:999px;overflow:hidden;margin-bottom:18px}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));border-radius:999px;transition:width .4s}
+  .q{font-size:clamp(18px,5vw,21px);font-weight:800;line-height:1.35;text-align:center;margin-bottom:18px}
+  .opts{display:grid;gap:10px}
+  .opt{
+    width:100%;min-height:56px;text-align:left;padding:12px 16px;border-radius:16px;
+    border:3px solid #e6e0ff;background:#faf8ff;color:var(--ink);
+    font:inherit;font-size:16.5px;font-weight:600;cursor:pointer;
+    transition:transform .12s,border-color .12s,background .12s;
+    display:flex;gap:12px;align-items:center;
+  }
+  .opt .l{flex:none;width:32px;height:32px;border-radius:10px;background:var(--purple);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+  .opt:hover:not(:disabled){transform:translateY(-2px);border-color:var(--purple)}
+  .opt:disabled{cursor:default}
+  .opt.correct{background:var(--green);border-color:var(--green);color:#fff}
+  .opt.correct .l{background:#fff;color:var(--green)}
+  .opt.wrong{background:var(--red);border-color:var(--red);color:#fff}
+  .opt.wrong .l{background:#fff;color:var(--red)}
+  .opt.dim{opacity:.55}
+  .fb{margin-top:14px;padding:12px 14px;border-radius:14px;font-weight:700;font-size:15.5px;line-height:1.4;display:none}
+  .fb.ok{display:block;background:var(--green-l);color:#14532d}
+  .fb.no{display:block;background:var(--red-l);color:#7f1d1d}
+  .fb .taunt{display:block;margin-top:6px;font-size:16px}
+  .btn{
+    display:block;width:100%;margin-top:16px;min-height:56px;border:0;border-radius:16px;cursor:pointer;
+    font:inherit;font-size:18px;font-weight:800;color:#fff;
+    background:linear-gradient(90deg,var(--purple),var(--pink));
+    box-shadow:0 8px 20px rgba(124,58,237,.4);transition:transform .12s;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn:active{transform:scale(.98)}
+  .hide{display:none !important}
+  .res{text-align:center}
+  .res .big{font-size:64px;margin-bottom:4px}
+  .res .num{font-size:clamp(26px,8vw,36px);font-weight:900;color:var(--purple);margin-bottom:10px}
+  .res .msg{font-size:18px;font-weight:700;line-height:1.45;margin-bottom:6px}
+  .res .sub{color:var(--muted);font-size:15px}
+  footer{text-align:center;color:#fff;font-size:13px;margin:14px 0 6px;opacity:.9}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>O'zbekiston tarixi</h1>
+    <p>Qiyin viktorina · 20 ta savol</p>
+  </header>
+
+  <main class="card" id="card">
+    <section id="game">
+      <div class="top"><span id="counter">Savol 1/20</span><span class="score" id="score">To'g'ri: 0</span></div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="q" id="q"></div>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb"></div>
+      <button class="btn hide" id="next">Keyingi savol</button>
+    </section>
+
+    <section class="res hide" id="result">
+      <div class="big" id="rbig">🏆</div>
+      <div class="num" id="rnum"></div>
+      <div class="msg" id="rmsg"></div>
+      <div class="sub" id="rsub"></div>
+      <button class="btn" id="again">Qaytadan o'ynash</button>
+    </section>
+  </main>
+  <footer>© 2026 Nurbek · O'zbekiston tarixi</footer>
+</div>
+
+<script>
+/* ===== SAVOLLAR (o'zgartirish yoki qo'shish mumkin) =====
+   Har biri: savol matni, 4 ta variant, to'g'ri javobning raqami (0 dan boshlab) */
+var QUESTIONS = [
+  {q:"Amir Temur qaysi yilda tug'ilgan?",
+   o:["1320-yil","1336-yil","1347-yil","1360-yil"], a:1},
+  {q:"Xorazmshoh Muhammad II ning o'g'li, mo'g'ullarga qarshi qahramonona kurashgan sarkarda kim?",
+   o:["Jaloliddin Manguberdi","Ala ad-Din Tekesh","Temur Malik","Qutlug' Turkon"], a:0},
+  {q:"Samarqanddagi Registon maydonida joylashgan Ulug'bek madrasasi qaysi yillarda qurilgan?",
+   o:["1394–1397-yillar","1417–1420-yillar","1440–1445-yillar","1470–1475-yillar"], a:1},
+  {q:"Ulug'bekning «Ziji jadidi Ko'ragoniy» yulduzlar jadvalida nechta yulduz ta'riflangan?",
+   o:["365 ta","777 ta","1018 ta","1500 ta"], a:2},
+  {q:"Zahiriddin Muhammad Bobur 1526-yilda qaysi jangda Ibrohim Lodiyni mag'lub etgan?",
+   o:["Kanvaha jangi","Chaldiron jangi","Panipat jangi","Qatvon jangi"], a:2},
+  {q:"Muhammad Shayboniyxon qaysi jangda Shoh Ismoil Safaviy qo'shinidan mag'lubiyatga uchrab halok bo'lgan?",
+   o:["Marv yaqinidagi jangda (1510)","Panipat jangida","Dandanaqon jangida","Kondurcha jangida"], a:0},
+  {q:"1040-yilgi Dandanaqon jangida Saljuqiylar kimlarni mag'lub etgan?",
+   o:["Somoniylarni","G'aznaviylarni","Qoraxoniylarni","Xorazmshohlarni"], a:1},
+  {q:"Buxorodagi Ismoil Somoniy maqbarasi qaysi asrlarda qurilgan?",
+   o:["VII–VIII asrlarda","IX–X asrlarda","XII–XIII asrlarda","XIV–XV asrlarda"], a:1},
+  {q:"Abu Rayhon Beruniy qaysi shaharda tug'ilgan (973-yil)?",
+   o:["Termiz","Buxoro","Kat (Xorazm)","Marv"], a:2},
+  {q:"Abu Ali ibn Sino qaysi qishloqda tug'ilgan (980-yil)?",
+   o:["Kesh","Afshona","Urganch","Xo'jand"], a:1},
+  {q:"Amir Temur 1391-yilda Oltin O'rda xoni To'xtamishni qaysi jangda mag'lub etgan?",
+   o:["Terek jangida","Ankara jangida","Dehli jangida","Kondurcha jangida"], a:3},
+  {q:"Makedoniyalik Iskandarga qarshi Sug'diyonada qo'zg'olonga kim boshchilik qilgan?",
+   o:["Shirak","Spitamen","Tomiris","Oksiart"], a:1},
+  {q:"Ahamoniylar shohi Kir II ni mag'lub etgan massagetlar malikasi kim?",
+   o:["Roksana","Zarina","Tomiris","Shirak"], a:2},
+  {q:"Muqanna boshchiligidagi mashhur xalq qo'zg'oloni qaysi asrda bo'lgan?",
+   o:["VII asrda","VIII asrda","X asrda","XII asrda"], a:1},
+  {q:"1785-yilda Buxoro amirligining rasmiy asoschisi bo'lgan mang'itlar hukmdori kim?",
+   o:["Nasrullo","Muzaffar","Abdulahad","Shohmurod"], a:3},
+  {q:"1709-yilda Qo'qon xonligiga kim asos solgan?",
+   o:["Shohruxbiy","Olimxon","Umarxon","Xudoyorxon"], a:0},
+  {q:"Toshkent Rossiya imperiyasi tomonidan qaysi yilda bosib olingan?",
+   o:["1853-yil","1865-yil","1868-yil","1873-yil"], a:1},
+  {q:"Xiva xonligining Rossiyaga qaramligini mustahkamlagan 1873-yilgi shartnoma qanday nomlanadi?",
+   o:["Turkmanchoy shartnomasi","Samarqand shartnomasi","Gandimiyon shartnomasi","Qo'qon shartnomasi"], a:2},
+  {q:"Samarqandda 1913–1915-yillarda «Oyna» jurnalini nashr etgan jadid ma'rifatparvar kim?",
+   o:["Abdulla Avloniy","Mahmudxo'ja Behbudiy","Fitrat","Cho'lpon"], a:1},
+  {q:"O'zbekiston Birlashgan Millatlar Tashkilotiga qachon a'zo bo'lgan?",
+   o:["1991-yil 31-avgust","1992-yil 8-dekabr","1992-yil 2-mart","1993-yil 1-yanvar"], a:2}
+];
+
+var LETTERS = ["A","B","C","D"];
+
+/* "Shuni ham bilmaysanmi" kabi hazil-yozuvlar */
+var TAUNT_1 = ["Shuni ham bilmaysanmi? 🤨","Bu savolni ham bilmaysanmi?! 😏","Hmm... shuni ham bilmaysanmi? 🤦"];
+var TAUNT_2 = ["Ahmoq bo'lma, diqqat bilan o'qi! 🤦","Voy ahmoq-ey, bu oson-ku! 😂","Shuni ham bilmaysanmi, ahmoq? 🙄"];
+var TAUNT_3 = ["Sharmanda bo'ldingku! 🙈","Voy, sharmanda! Tarix kitobini och! 📚","Ahmoq, sharmanda... buncha xato?! 😱"];
+
+var idx, correctCount, wrongCount, locked;
+var $ = function(id){ return document.getElementById(id); };
+
+function shuffle(arr){
+  for(var i=arr.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
+  return arr;
+}
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function start(){
+  idx = 0; correctCount = 0; wrongCount = 0;
+  $('result').classList.add('hide');
+  $('game').classList.remove('hide');
+  showQuestion();
+}
+
+function showQuestion(){
+  locked = false;
+  var item = QUESTIONS[idx];
+  var total = QUESTIONS.length;
+  $('counter').textContent = "Savol " + (idx+1) + "/" + total;
+  $('score').textContent = "To'g'ri: " + correctCount;
+  $('bar').style.width = (idx/total*100) + "%";
+  $('q').textContent = item.q;
+  $('fb').className = 'fb'; $('fb').textContent = '';
+  $('next').classList.add('hide');
+
+  // variantlarni aralashtiramiz, to'g'ri javobni matn bo'yicha topamiz
+  var rightText = item.o[item.a];
+  var opts = shuffle(item.o.slice());
+  var box = $('opts'); box.innerHTML = '';
+  opts.forEach(function(text, i){
+    var b = document.createElement('button');
+    b.className = 'opt'; b.type = 'button';
+    var l = document.createElement('span'); l.className = 'l'; l.textContent = LETTERS[i];
+    var t = document.createElement('span'); t.textContent = text;
+    b.appendChild(l); b.appendChild(t);
+    b.onclick = function(){ answer(b, text === rightText, rightText); };
+    box.appendChild(b);
+  });
+}
+
+function answer(btn, isRight, rightText){
+  if(locked) return;
+  locked = true;
+  var all = document.querySelectorAll('#opts .opt');
+  all.forEach(function(b){ b.disabled = true; });
+  var fb = $('fb');
+  if(isRight){
+    correctCount++;
+    btn.classList.add('correct');
+    fb.className = 'fb ok';
+    fb.textContent = "✅ Malades bratishka!";
+  } else {
+    wrongCount++;
+    btn.classList.add('wrong');
+    all.forEach(function(b){
+      if(b.children[1].textContent === rightText){ b.classList.add('correct'); }
+      else if(b !== btn){ b.classList.add('dim'); }
+    });
+    fb.className = 'fb no';
+    fb.textContent = "❌ Noto'g'ri miyasiz harakat qil: " + rightText;
+    var taunt = null;
+    if(wrongCount >= 10) taunt = pick(TAUNT_3);
+    else if(wrongCount >= 6) taunt = pick(TAUNT_2);
+    else if(wrongCount >= 3) taunt = pick(TAUNT_1);
+    if(taunt){
+      var s = document.createElement('span'); s.className = 'taunt'; s.textContent = taunt;
+      fb.appendChild(s);
+    }
+  }
+  $('score').textContent = "To'g'ri: " + correctCount;
+  $('bar').style.width = ((idx+1)/QUESTIONS.length*100) + "%";
+  $('next').textContent = (idx === QUESTIONS.length-1) ? "Natijani ko'rish" : "Keyingi savol";
+  $('next').classList.remove('hide');
+}
+
+function showResult(){
+  var total = QUESTIONS.length, c = correctCount;
+  $('game').classList.add('hide');
+  $('result').classList.remove('hide');
+  $('rnum').textContent = total + " tadan " + c + " ta to'g'ri";
+  var big, msg, sub;
+  if(c >= 17){ big="🏆"; msg="Zo'r! Sen haqiqiy tarixchisan! Barakalla!"; sub="Deyarli hammasini bilding."; }
+  else if(c >= 13){ big="👏"; msg="Yaxshi natija! Lekin yana biroz o'qisang, a'lo bo'ladi."; sub="Qiyin savollarda adashish tabiiy."; }
+  else if(c >= 8){ big="🤨"; msg="Shuni ham bilmaysanmi? Tarixni yaxshiroq o'rgan!"; sub="Yana bir bor urinib ko'r."; }
+  else { big="🙈"; msg="Voy ahmoq-ey! Bunaqasi sharmandalik! Tarix kitobini och va qaytadan urin!"; sub="Sharmanda bo'lma, yana bir marta o'yna."; }
+  $('rbig').textContent = big; $('rmsg').textContent = msg; $('rsub').textContent = sub;
+  $('bar').style.width = '100%';
+}
+
+$('next').onclick = function(){
+  if(idx < QUESTIONS.length-1){ idx++; showQuestion(); }
+  else { showResult(); }
+};
+$('again').onclick = start;
+start();
+</script>
+</body>
+</html>
